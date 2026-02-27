@@ -198,6 +198,30 @@ class FacebookPublisher(PlatformPublisher):
             print("[Facebook] Waiting for feed to load...")
             self.page.wait_for_timeout(2000)
 
+            # IMPORTANT: Dismiss any overlays/cookie banners first
+            print("[Facebook] Checking for overlays/cookie banners...")
+            try:
+                # Close cookie consent or other modals if present
+                overlay_selectors = [
+                    'button[data-cookiebanner="accept_button"]',  # Cookie accept
+                    'button:has-text("Accept All")',
+                    'button:has-text("Allow all cookies")',
+                    '[aria-label="Close"]',
+                    '[data-testid="cookie-policy-manage-dialog-accept-button"]'
+                ]
+                for selector in overlay_selectors:
+                    try:
+                        overlay_button = self.page.query_selector(selector)
+                        if overlay_button and overlay_button.is_visible():
+                            overlay_button.click()
+                            print(f"[Facebook] Dismissed overlay/banner")
+                            self.page.wait_for_timeout(1000)
+                            break
+                    except:
+                        continue
+            except Exception as e:
+                print(f"[Facebook] No overlays found (this is normal): {e}")
+
             # Step 1: Click "Create a post" to open composer
             print("[Facebook] Clicking 'What's on your mind' to open composer...")
 

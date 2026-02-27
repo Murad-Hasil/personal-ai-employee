@@ -201,6 +201,28 @@ class XPublisher(PlatformPublisher):
             print("[X] Waiting for timeline to load...")
             self.page.wait_for_timeout(2000)
 
+            # IMPORTANT: Dismiss any overlays/cookie banners first
+            print("[X] Checking for overlays/cookie banners...")
+            try:
+                # Close cookie consent if present
+                cookie_selectors = [
+                    '[data-testid="twc-cc-accept"]',  # Accept cookies button
+                    'button:has-text("Accept all cookies")',
+                    '[aria-label="Close"]'
+                ]
+                for selector in cookie_selectors:
+                    try:
+                        banner_button = self.page.query_selector(selector)
+                        if banner_button and banner_button.is_visible():
+                            banner_button.click()
+                            print(f"[X] Dismissed overlay/banner")
+                            self.page.wait_for_timeout(1000)
+                            break
+                    except:
+                        continue
+            except Exception as e:
+                print(f"[X] No overlays found (this is normal): {e}")
+
             # Step 1: Click "Post" button to open composer
             print("[X] Clicking 'Post' button to open composer...")
 
