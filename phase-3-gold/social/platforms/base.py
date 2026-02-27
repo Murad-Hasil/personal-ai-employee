@@ -7,7 +7,7 @@ This module defines the abstract base class that all platform-specific publisher
 
 from abc import ABC, abstractmethod
 from pathlib import Path
-from typing import Tuple
+from typing import Optional, Tuple
 from playwright.sync_api import sync_playwright, Browser, BrowserContext, Page
 
 
@@ -86,12 +86,13 @@ class PlatformPublisher(ABC):
             self.playwright = None
 
     @abstractmethod
-    def validate_content(self, content: str) -> Tuple[bool, str]:
+    def validate_content(self, content: str, image_path: Optional[Path] = None) -> Tuple[bool, str]:
         """
         Validate post content meets platform requirements.
 
         Args:
             content: Post text content
+            image_path: Optional path to image file to attach
 
         Returns:
             Tuple of (is_valid, error_message)
@@ -111,7 +112,7 @@ class PlatformPublisher(ABC):
         pass
 
     @abstractmethod
-    def publish_post(self, content: str) -> Tuple[bool, Path]:
+    def publish_post(self, content: str, image_path: Optional[Path] = None) -> Tuple[bool, Path]:
         """
         Execute post publication workflow.
 
@@ -119,13 +120,15 @@ class PlatformPublisher(ABC):
         1. Navigate to platform homepage
         2. Locate post composer input
         3. Enter content (content already includes AI signature)
-        4. Click publish/post button
-        5. Wait for post-publish confirmation
-        6. Capture screenshot of published post
-        7. Save screenshot to /Logs/Screenshots/
+        4. Optionally attach image if image_path is provided
+        5. Click publish/post button
+        6. Wait for post-publish confirmation
+        7. Capture screenshot of published post
+        8. Save screenshot to /Logs/Screenshots/
 
         Args:
             content: Post text content (with AI signature already appended)
+            image_path: Optional path to image file to attach to post
 
         Returns:
             Tuple of (success, screenshot_path)

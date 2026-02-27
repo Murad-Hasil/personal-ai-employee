@@ -144,8 +144,24 @@ class SocialMediaEventHandler(FileSystemEventHandler):
             platform = metadata.get('platform', '').lower()
             content = metadata.get('content', '').strip()
 
+            # Extract optional image path
+            image_path_str = metadata.get('image_path', None)
+            image_path = None
+            if image_path_str:
+                image_path = Path(image_path_str)
+                if not image_path.exists():
+                    logger.error(f"Image file not found: {image_path}")
+                    self.log_to_file(f"IMAGE NOT FOUND: {image_path}", "ERROR")
+                    update_post_metadata(file_path, {
+                        'approval_status': 'error',
+                        'error_log': f"Image file not found: {image_path}"
+                    })
+                    return
+
             logger.info(f"Platform: {platform}")
             logger.info(f"Content length: {len(content)} characters")
+            if image_path:
+                logger.info(f"Image: {image_path}")
 
             # Step 3: Check for duplicates
             content_hash = hash_content(content)
@@ -176,7 +192,7 @@ class SocialMediaEventHandler(FileSystemEventHandler):
                 return
 
             # Step 5: Validate content for platform
-            is_valid_content, content_error = publisher.validate_content(content)
+            is_valid_content, content_error = publisher.validate_content(content, image_path)
             if not is_valid_content:
                 logger.error(f"Content validation failed: {content_error}")
                 self.log_to_file(f"CONTENT ERROR: {content_error}", "ERROR")
@@ -192,7 +208,7 @@ class SocialMediaEventHandler(FileSystemEventHandler):
             self.log_to_file(f"Publishing to {platform}: {file_path.name}")
 
             with publisher:
-                success, screenshot_path = publisher.publish_post(content)
+                success, screenshot_path = publisher.publish_post(content, image_path)
 
             if success:
                 # Step 7: Update metadata with success info

@@ -9,7 +9,7 @@ import sys
 import logging
 import time
 from pathlib import Path
-from typing import Tuple
+from typing import Optional, Tuple
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 
 # Add parent directory to path for imports
@@ -83,12 +83,13 @@ class LinkedInPublisher(PlatformPublisher):
             'text=Post successful'
         ]
 
-    def validate_content(self, content: str) -> Tuple[bool, str]:
+    def validate_content(self, content: str, image_path: Optional[Path] = None) -> Tuple[bool, str]:
         """
         Validate LinkedIn post content.
 
         Args:
             content: Post text content
+            image_path: Optional path to image file (unused by LinkedIn text posts)
 
         Returns:
             Tuple of (is_valid, error_message)
@@ -161,7 +162,7 @@ class LinkedInPublisher(PlatformPublisher):
             # Default to True to avoid blocking on errors
             return True
 
-    def publish_post(self, content: str) -> Tuple[bool, Path]:
+    def publish_post(self, content: str, image_path: Optional[Path] = None) -> Tuple[bool, Path]:
         """
         Publish post to LinkedIn.
 
