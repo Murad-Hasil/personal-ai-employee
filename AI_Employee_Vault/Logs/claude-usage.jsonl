@@ -1,0 +1,4 @@
+# Claude API Usage Log (JSON Lines format)
+# Each line is a JSON object tracking token usage and cost for one API call
+# Format: {"timestamp": "ISO8601", "model": "model-id", "input_tokens": int, "output_tokens": int, "total_tokens": int, "estimated_cost_usd": float}
+# Example: {"timestamp":"2026-02-20T10:00:00.000000Z","model":"claude-sonnet-4-5-20250929","input_tokens":850,"output_tokens":320,"total_tokens":1170,"estimated_cost_usd":0.0073}

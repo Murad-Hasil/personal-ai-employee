@@ -1,0 +1,29 @@
+{
+  "gmail_watcher": {
+    "pid": null,
+    "pid_file": "/tmp/gmail_watcher.pid",
+    "last_check": "2026-02-27T03:17:41.778114Z",
+    "restart_count": 0,
+    "last_restart": null,
+    "crash_loop_disabled": false,
+    "status": "dead"
+  },
+  "approval_watcher": {
+    "pid": null,
+    "pid_file": "/tmp/approval_watcher.pid",
+    "last_check": "2026-02-27T03:17:41.778198Z",
+    "restart_count": 0,
+    "last_restart": null,
+    "crash_loop_disabled": false,
+    "status": "dead"
+  },
+  "whatsapp_watcher": {
+    "pid": null,
+    "pid_file": "/tmp/whatsapp_watcher.pid",
+    "last_check": "2026-02-27T03:17:41.778244Z",
+    "restart_count": 0,
+    "last_restart": null,
+    "crash_loop_disabled": false,
+    "status": "dead"
+  }
+}

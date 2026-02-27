@@ -208,3 +208,12 @@ Wait for consent; never auto-create ADRs. Group related decisions (stacks, authe
 
 ## Code Standards
 See `.specify/memory/constitution.md` for code quality, testing, performance, security, and architecture principles.
+
+## Active Technologies
+- Python 3.12 (pinned via `uv python pin 3.12`) + `anthropic` (Claude SDK), `watchdog` (file monitoring), (001-phase-1-bronze)
+- Markdown files in Obsidian vault (local filesystem only) (001-phase-1-bronze)
+- Local Obsidian vault (`/AI_Employee_Vault/`) — all state in Markdown files. (002-phase-2-silver)
+- Local Obsidian vault (`/AI_Employee_Vault`) — Markdown files with YAML front-matter (003-phase-3-gold)
+
+## Recent Changes
+- 001-phase-1-bronze: Added Python 3.12 (pinned via `uv python pin 3.12`) + `anthropic` (Claude SDK), `watchdog` (file monitoring),

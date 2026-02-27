@@ -1,0 +1,8 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+gmail-token.json
+gcp-oauth.keys.json
+.python-version

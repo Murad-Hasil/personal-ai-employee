@@ -1,0 +1,12 @@
+[project]
+name = "phase-3-gold"
+version = "0.1.0"
+description = "Add your description here"
+requires-python = ">=3.12"
+dependencies = [
+    "anthropic>=0.83.0",
+    "pandas>=2.0.0",
+    "psutil>=5.9.0",
+    "python-dotenv>=1.2.1",
+    "python-frontmatter>=1.0.0",
+]

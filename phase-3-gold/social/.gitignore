@@ -1,0 +1,37 @@
+# Social Media Integration - Session Directories
+# These contain browser cookies and authentication state
+# MUST NOT be committed to version control per Constitution Principle III
+
+*-session/
+linkedin-session/
+x-session/
+facebook-session/
+instagram-session/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+
+# Environment
+.env
+.env.local
+*.log
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
