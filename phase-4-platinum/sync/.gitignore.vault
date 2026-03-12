@@ -1,0 +1,14 @@
+.env
+*.env.*
+sessions/
+cookies/
+*.secret
+*.pem
+*.key
+In_Progress/
+__pycache__/
+.venv/
+*.pyc
+*.log
+.DS_Store
+Thumbs.db

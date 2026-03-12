@@ -111,3 +111,9 @@
 | **Variance** | -13.7% |
 
 ---
+
+## Financial Health
+
+<!-- FINANCIAL_HEALTH_START -->
+*Not yet fetched. Run fetch_financial_health to populate.*
+<!-- FINANCIAL_HEALTH_END -->

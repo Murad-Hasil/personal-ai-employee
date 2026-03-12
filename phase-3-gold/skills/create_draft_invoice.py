@@ -8,18 +8,13 @@ Created: 2026-02-22
 """
 
 import logging
-import sys
-from typing import Dict, Any, Optional
-from datetime import datetime, date, timedelta
-from pathlib import Path
-
-# Add project root to path for imports
-sys.path.insert(0, str(Path(__file__).parent.parent.parent))
-
-from phase_3_gold.orchestrator.odoo_client import OdooClient, ValidationError, NotFoundError
-from phase_3_gold.utils import partner_matcher
-from phase_3_gold.utils.odoo_error_handler import log_audit_entry
 import time
+from typing import Dict, Any, Optional
+from datetime import datetime, timedelta
+
+from orchestrator.odoo_client import OdooClient, ValidationError, NotFoundError
+from utils import partner_matcher
+from utils.odoo_error_handler import log_audit_entry
 
 logger = logging.getLogger(__name__)
 
@@ -181,7 +176,7 @@ def find_or_create_partner(
                 sender_info['email']
             )
             if partner_id:
-                partner = odoo_client.execute('res.partner', 'read', [partner_id], {'fields': ['name']})[0]
+                partner = odoo_client.execute('res.partner', 'read', [partner_id], fields=['name'])[0]
                 logger.info(f"Found partner by email: {partner['name']} (ID: {partner_id})")
                 return partner_id, partner['name']
 
@@ -192,7 +187,7 @@ def find_or_create_partner(
                 sender_info['phone']
             )
             if partner_id:
-                partner = odoo_client.execute('res.partner', 'read', [partner_id], {'fields': ['name']})[0]
+                partner = odoo_client.execute('res.partner', 'read', [partner_id], fields=['name'])[0]
                 logger.info(f"Found partner by phone: {partner['name']} (ID: {partner_id})")
                 return partner_id, partner['name']
 
@@ -212,7 +207,7 @@ def find_or_create_partner(
                 additional_data=additional_data if additional_data else None
             )
             if partner_id:
-                partner = odoo_client.execute('res.partner', 'read', [partner_id], {'fields': ['name']})[0]
+                partner = odoo_client.execute('res.partner', 'read', [partner_id], fields=['name'])[0]
                 return partner_id, partner['name']
 
         # Fallback: create partner with sender name or "Unknown Client"
@@ -221,7 +216,7 @@ def find_or_create_partner(
             else client_name or "Unknown Client"
         )
         logger.warning(f"Creating new partner: {fallback_name}")
-        partner_data = {'name': fallback_name, 'customer_rank': 1}
+        partner_data = {'name': fallback_name}
         if sender_info and sender_info.get('email'):
             partner_data['email'] = sender_info['email']
         if sender_info and sender_info.get('phone'):

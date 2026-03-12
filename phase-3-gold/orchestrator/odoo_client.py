@@ -319,16 +319,15 @@ class OdooClient:
             logger.info(f"Created draft invoice ID {invoice_id}")
 
             # Read invoice details
-            invoice = self.execute('account.move', 'read', [invoice_id], {
-                'fields': ['name', 'state', 'amount_total']
-            })[0]
+            invoice = self.execute('account.move', 'read', [invoice_id],
+                                   fields=['name', 'state', 'amount_total'])[0]
 
             # Generate invoice URL
             invoice_url = f"{self.url}/web#id={invoice_id}&model=account.move&view_type=form"
 
             result = {
                 'id': invoice_id,
-                'name': invoice.get('name', f'Draft-{invoice_id}'),
+                'name': invoice.get('name') or f'Draft-{invoice_id}',
                 'state': invoice.get('state', 'draft'),
                 'amount_total': invoice.get('amount_total', amount),
                 'invoice_url': invoice_url

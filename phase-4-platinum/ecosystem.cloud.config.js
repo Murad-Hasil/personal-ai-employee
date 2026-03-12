@@ -1,0 +1,31 @@
+module.exports = {
+  apps: [
+    {
+      name: "watchdog",
+      script: "python",
+      args: "-m orchestrator.watchdog_loop",
+      interpreter: "none",
+      cwd: __dirname,
+      env_file: ".env",
+      restart_delay: 5000,
+      autorestart: true,
+      max_restarts: 10,
+      min_uptime: "10s",
+      log_file: "logs/watchdog.log",
+      error_file: "logs/watchdog-error.log",
+      time: true,
+    },
+    {
+      name: "vault-sync",
+      script: "sync/vault_sync.sh",
+      interpreter: "bash",
+      cwd: __dirname,
+      env_file: ".env",
+      cron_restart: "*/1 * * * *",
+      autorestart: false,
+      log_file: "logs/vault-sync.log",
+      error_file: "logs/vault-sync-error.log",
+      time: true,
+    },
+  ],
+};

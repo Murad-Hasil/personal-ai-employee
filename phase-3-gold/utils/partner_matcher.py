@@ -32,7 +32,7 @@ def find_partner_by_email(
         OdooAPIError: If search fails
     """
     try:
-        partner_ids = odoo_client.execute('res.partner', 'search', [['email', '=', email]], {'limit': 1})
+        partner_ids = odoo_client.execute('res.partner', 'search', [['email', '=', email]], limit=1)
         if partner_ids:
             logger.info(f"Found partner by email '{email}': ID {partner_ids[0]}")
             return partner_ids[0]
@@ -64,13 +64,13 @@ def find_partner_by_phone(
         normalized_phone = normalize_phone(phone)
 
         # Search by phone field
-        partner_ids = odoo_client.execute('res.partner', 'search', [['phone', 'ilike', phone]], {'limit': 1})
+        partner_ids = odoo_client.execute('res.partner', 'search', [['phone', 'ilike', phone]], limit=1)
         if partner_ids:
             logger.info(f"Found partner by phone '{phone}': ID {partner_ids[0]}")
             return partner_ids[0]
 
         # Try mobile field if phone search failed
-        partner_ids = odoo_client.execute('res.partner', 'search', [['mobile', 'ilike', phone]], {'limit': 1})
+        partner_ids = odoo_client.execute('res.partner', 'search', [['mobile', 'ilike', phone]], limit=1)
         if partner_ids:
             logger.info(f"Found partner by mobile '{phone}': ID {partner_ids[0]}")
             return partner_ids[0]
@@ -107,13 +107,13 @@ def fuzzy_match_partner(
     """
     try:
         # Try exact match first
-        partner_ids = odoo_client.execute('res.partner', 'search', [['name', '=', name]], {'limit': 1})
+        partner_ids = odoo_client.execute('res.partner', 'search', [['name', '=', name]], limit=1)
         if partner_ids:
             logger.info(f"Found exact match for partner '{name}': ID {partner_ids[0]}")
             return partner_ids[0]
 
         # Try fuzzy match with ilike (case-insensitive LIKE)
-        partner_ids = odoo_client.execute('res.partner', 'search', [['name', 'ilike', name]], {'limit': 1})
+        partner_ids = odoo_client.execute('res.partner', 'search', [['name', 'ilike', name]], limit=1)
         if partner_ids:
             logger.info(f"Found fuzzy match for partner '{name}': ID {partner_ids[0]}")
             return partner_ids[0]
@@ -121,9 +121,11 @@ def fuzzy_match_partner(
         # Partner not found
         if create_if_missing:
             logger.info(f"Partner '{name}' not found. Creating new partner...")
-            partner_data = {'name': name, 'customer_rank': 1}
+            partner_data = {'name': name}
             if additional_data:
-                partner_data.update(additional_data)
+                # Only include writable fields (customer_rank is computed in Odoo 18)
+                allowed = {'email', 'phone', 'mobile', 'street', 'city', 'country_id', 'vat'}
+                partner_data.update({k: v for k, v in additional_data.items() if k in allowed})
 
             partner_id = odoo_client.execute('res.partner', 'create', partner_data)
             logger.info(f"Created new partner '{name}': ID {partner_id}")

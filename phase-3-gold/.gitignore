@@ -61,3 +61,8 @@ dmypy.json
 
 # Pyre type checker
 .pyre/
+
+# AI Employee — sensitive runtime data
+AI_Employee_Vault/
+*-session/
+whatsapp-session/

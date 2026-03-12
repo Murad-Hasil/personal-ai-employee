@@ -1,6 +1,0 @@
-# Audit Log (JSON Lines format)
-# Each line is a JSON object tracking one external action taken by the AI orchestrator
-# Format: {"timestamp": "ISO8601", "action": "action_type", "actor": "claude-orchestrator", "target": "resource", "outcome": "success|failed", "error": null|"message", "metadata": {...}}
-# Actions: send_email, odoo_journal_entry, complete_task, move_file, generate_briefing, watchdog_restart, log_rotation
-# Example: {"timestamp":"2026-02-20T14:32:10.123456Z","action":"send_email","actor":"claude-orchestrator","target":"client@example.com","outcome":"success","error":null,"metadata":{"subject":"Re: Invoice","message_id":"abc123@gmail.com","task_file":"email-client-invoice.md"}}
-{"timestamp": "2026-02-20T02:36:36.338781Z", "action": "update_dashboard", "actor": "claude-orchestrator", "target": "Dashboard.md", "outcome": "success", "error": null, "metadata": {"quarterly_revenue": 0.0, "quarterly_target": 50000.0, "quarterly_status": "behind", "annual_revenue": 0.0, "annual_target": 200000.0, "annual_status": "at-risk"}}

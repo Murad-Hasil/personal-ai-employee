@@ -1,197 +1,62 @@
 """
 Bank Transactions Helper
 
-Utilities for reading and updating Bank_Transactions.md with Odoo sync status.
-Handles markdown table parsing, YAML frontmatter updates, and transaction matching.
+Adds new transaction rows to Bank_Transactions.md with
+exclusive file locking to prevent concurrent-write corruption.
 
 Author: AI Employee (Phase 3 Gold)
-Created: 2026-02-22
 """
 
 import re
 import os
+import fcntl
+import time
 import logging
-from datetime import datetime
-from typing import List, Dict, Any, Optional, Tuple
+from typing import Optional
 from pathlib import Path
+
+from utils.bank_transactions_reader import parse_bank_transactions
 
 logger = logging.getLogger(__name__)
 
+# Re-export readers so existing callers keep working
+from utils.bank_transactions_reader import (  # noqa: F401
+    update_transaction_sync_status,
+    find_unsynced_transactions,
+)
 
-def parse_bank_transactions(vault_path: Optional[str] = None) -> Tuple[Dict[str, Any], List[Dict[str, Any]]]:
-    """
-    Parse Bank_Transactions.md into frontmatter and transaction list.
 
-    Args:
-        vault_path: Path to AI_Employee_Vault (default: from env VAULT_PATH)
-
-    Returns:
-        tuple: (frontmatter_dict, transactions_list)
-            frontmatter_dict: {last_sync, transaction_count, total_revenue_ytd, total_expenses_ytd}
-            transactions_list: [{transaction_id, date, amount, category, description,
-                                  synced_to_odoo, odoo_entry_id, sync_error}, ...]
-
-    Raises:
-        FileNotFoundError: If Bank_Transactions.md doesn't exist
-        ValueError: If parsing fails
-    """
+def _resolve_bank_file(vault_path: Optional[str]) -> Path:
     if vault_path is None:
-        vault_path = os.getenv("VAULT_PATH", "/home/brownie/projects/personal-ai-employee/AI_Employee_Vault")
-
-    bank_file = Path(vault_path) / "Bank_Transactions.md"
-
-    if not bank_file.exists():
-        raise FileNotFoundError(f"Bank_Transactions.md not found at {bank_file}")
-
-    try:
-        with open(bank_file, 'r', encoding='utf-8') as f:
-            content = f.read()
-
-        # Parse YAML frontmatter
-        frontmatter_match = re.search(r'^---\n(.*?)\n---', content, re.DOTALL)
-        if not frontmatter_match:
-            raise ValueError("Missing YAML frontmatter in Bank_Transactions.md")
-
-        frontmatter_text = frontmatter_match.group(1)
-        frontmatter = {}
-        for line in frontmatter_text.strip().split('\n'):
-            if ':' in line:
-                key, value = line.split(':', 1)
-                key = key.strip()
-                value = value.strip().strip('"')
-                # Convert numeric values
-                if key in ['transaction_count']:
-                    frontmatter[key] = int(value)
-                elif key in ['total_revenue_ytd', 'total_expenses_ytd']:
-                    frontmatter[key] = float(value)
-                else:
-                    frontmatter[key] = value
-
-        # Parse transaction table
-        transactions = []
-        table_match = re.search(r'\| Transaction ID.*?\n\|---.*?\n(.*?)(?:\n\n|\Z)', content, re.DOTALL)
-        if not table_match:
-            logger.warning("No transaction table found in Bank_Transactions.md")
-            return frontmatter, []
-
-        table_rows = table_match.group(1).strip().split('\n')
-        for row in table_rows:
-            if not row.strip() or not row.startswith('|'):
-                continue
-
-            cells = [cell.strip() for cell in row.split('|')[1:-1]]  # Remove empty first/last
-            if len(cells) >= 8:
-                transaction = {
-                    'transaction_id': cells[0],
-                    'date': cells[1],
-                    'amount': float(cells[2]) if cells[2] else 0.0,
-                    'category': cells[3],
-                    'description': cells[4],
-                    'synced_to_odoo': cells[5].lower() == 'true',
-                    'odoo_entry_id': int(cells[6]) if cells[6].strip() else None,
-                    'sync_error': cells[7] if cells[7].strip() else None
-                }
-                transactions.append(transaction)
-
-        logger.info(f"Parsed {len(transactions)} transactions from Bank_Transactions.md")
-        return frontmatter, transactions
-
-    except Exception as e:
-        logger.error(f"Failed to parse Bank_Transactions.md: {e}", exc_info=True)
-        raise ValueError(f"Failed to parse Bank_Transactions.md: {e}")
-
-
-def update_transaction_sync_status(
-    transaction_id: str,
-    odoo_entry_id: int,
-    success: bool = True,
-    error_message: Optional[str] = None,
-    vault_path: Optional[str] = None
-) -> None:
-    """
-    Update sync status for a specific transaction in Bank_Transactions.md.
-
-    Args:
-        transaction_id: Transaction ID to update (e.g., "TXN-001")
-        odoo_entry_id: Odoo account.move ID (for invoices) or account.payment ID (for payments)
-        success: Whether sync succeeded
-        error_message: Error message if sync failed
-        vault_path: Path to AI_Employee_Vault (default: from env VAULT_PATH)
-
-    Raises:
-        FileNotFoundError: If Bank_Transactions.md doesn't exist
-        ValueError: If transaction_id not found
-    """
-    if vault_path is None:
-        vault_path = os.getenv("VAULT_PATH", "/home/brownie/projects/personal-ai-employee/AI_Employee_Vault")
-
-    bank_file = Path(vault_path) / "Bank_Transactions.md"
-
-    if not bank_file.exists():
-        raise FileNotFoundError(f"Bank_Transactions.md not found at {bank_file}")
-
-    try:
-        with open(bank_file, 'r', encoding='utf-8') as f:
-            content = f.read()
-
-        # Find transaction row
-        pattern = rf'\| {re.escape(transaction_id)}\s+\|.*?\|.*?\|.*?\|.*?\|.*?\|.*?\|.*?\|'
-        match = re.search(pattern, content)
-        if not match:
-            raise ValueError(f"Transaction {transaction_id} not found in Bank_Transactions.md")
-
-        old_row = match.group(0)
-
-        # Parse existing row
-        cells = [cell.strip() for cell in old_row.split('|')[1:-1]]
-
-        # Update cells
-        cells[5] = 'true' if success else 'false'  # Synced to Odoo
-        cells[6] = str(odoo_entry_id) if success else ''  # Odoo Entry ID
-        cells[7] = error_message if error_message else ''  # Sync Error
-
-        # Rebuild row
-        new_row = '| ' + ' | '.join(cells) + ' |'
-
-        # Replace in content
-        new_content = content.replace(old_row, new_row)
-
-        # Update frontmatter last_sync timestamp
-        new_content = re.sub(
-            r'last_sync:\s*"[^"]*"',
-            f'last_sync: "{datetime.utcnow().isoformat()}Z"',
-            new_content
+        vault_path = os.getenv(
+            "VAULT_PATH",
+            "/home/brownie/projects/personal-ai-employee/AI_Employee_Vault",
         )
-
-        # Write updated content
-        with open(bank_file, 'w', encoding='utf-8') as f:
-            f.write(new_content)
-
-        logger.info(f"Updated sync status for {transaction_id}: success={success}, odoo_id={odoo_entry_id}")
-
-    except Exception as e:
-        logger.error(f"Failed to update transaction sync status: {e}", exc_info=True)
-        raise
+    p = Path(vault_path)
+    accounting = p / "Accounting" / "Bank_Transactions.md"
+    if accounting.exists():
+        return accounting
+    return p / "Bank_Transactions.md"
 
 
-def find_unsynced_transactions(vault_path: Optional[str] = None) -> List[Dict[str, Any]]:
+def _acquire_exclusive_lock(file_obj, timeout: float = 10.0) -> None:
     """
-    Get all transactions that haven't been synced to Odoo.
-
-    Args:
-        vault_path: Path to AI_Employee_Vault (default: from env VAULT_PATH)
-
-    Returns:
-        list: List of unsynced transaction dicts
+    Acquire exclusive advisory lock on file_obj within timeout seconds.
 
     Raises:
-        FileNotFoundError: If Bank_Transactions.md doesn't exist
-        ValueError: If parsing fails
+        TimeoutError: If lock not acquired within timeout.
     """
-    _, transactions = parse_bank_transactions(vault_path)
-    unsynced = [txn for txn in transactions if not txn['synced_to_odoo']]
-    logger.info(f"Found {len(unsynced)} unsynced transactions")
-    return unsynced
+    deadline = time.monotonic() + timeout
+    while True:
+        try:
+            fcntl.flock(file_obj, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return
+        except BlockingIOError:
+            if time.monotonic() > deadline:
+                raise TimeoutError(
+                    f"Could not lock Bank_Transactions.md within {timeout}s"
+                )
+            time.sleep(0.1)
 
 
 def add_transaction_row(
@@ -200,94 +65,68 @@ def add_transaction_row(
     amount: float,
     category: str,
     description: str,
-    vault_path: Optional[str] = None
+    vault_path: Optional[str] = None,
 ) -> None:
     """
-    Add a new transaction row to Bank_Transactions.md.
+    Append a new transaction row to Bank_Transactions.md.
+
+    Uses fcntl.LOCK_EX for concurrency safety (Linux/WSL).
 
     Args:
-        transaction_id: Unique transaction ID (e.g., "TXN-005")
-        date: ISO 8601 date (YYYY-MM-DD)
-        amount: Amount (positive for revenue, negative for expenses)
+        transaction_id: Unique ID (e.g. "INV-00042")
+        date: ISO date YYYY-MM-DD
+        amount: Positive for revenue, negative for expenses
         category: "revenue" or "expense"
         description: Human-readable description
-        vault_path: Path to AI_Employee_Vault (default: from env VAULT_PATH)
+        vault_path: Path to AI_Employee_Vault
 
     Raises:
-        FileNotFoundError: If Bank_Transactions.md doesn't exist
-        ValueError: If transaction_id already exists or invalid category
+        FileNotFoundError: Bank_Transactions.md missing
+        ValueError: Duplicate ID or invalid category
+        TimeoutError: Could not acquire file lock within 10s
     """
-    if vault_path is None:
-        vault_path = os.getenv("VAULT_PATH", "/home/brownie/projects/personal-ai-employee/AI_Employee_Vault")
+    if category not in ('revenue', 'expense'):
+        raise ValueError(f"Invalid category: {category}")
 
-    if category not in ['revenue', 'expense']:
-        raise ValueError(f"Invalid category: {category}. Must be 'revenue' or 'expense'")
-
-    bank_file = Path(vault_path) / "Bank_Transactions.md"
-
+    bank_file = _resolve_bank_file(vault_path)
     if not bank_file.exists():
         raise FileNotFoundError(f"Bank_Transactions.md not found at {bank_file}")
 
-    try:
-        with open(bank_file, 'r', encoding='utf-8') as f:
+    with open(bank_file, 'r+', encoding='utf-8') as f:
+        _acquire_exclusive_lock(f)
+        try:
             content = f.read()
 
-        # Check for duplicate transaction_id
-        if f"| {transaction_id}" in content:
-            raise ValueError(f"Transaction {transaction_id} already exists")
+            if f"| {transaction_id}" in content:
+                raise ValueError(f"Transaction {transaction_id} already exists")
 
-        # Find table end (before "## Notes" section)
-        table_end_match = re.search(r'(\| TXN-.*?\|.*?\n)(\n## Notes)', content, re.DOTALL)
-        if not table_end_match:
-            raise ValueError("Could not find transaction table end")
-
-        # Build new row
-        new_row = f"| {transaction_id} | {date} | {amount:.2f} | {category} | {description} | false | | |\n"
-
-        # Insert new row before "## Notes"
-        insertion_point = table_end_match.end(1)
-        new_content = content[:insertion_point] + new_row + content[insertion_point:]
-
-        # Update frontmatter transaction_count
-        current_count_match = re.search(r'transaction_count:\s*(\d+)', new_content)
-        if current_count_match:
-            current_count = int(current_count_match.group(1))
-            new_content = re.sub(
-                r'transaction_count:\s*\d+',
-                f'transaction_count: {current_count + 1}',
-                new_content
+            # Insert new row before the first blank line after last table row
+            new_row = (
+                f"| {transaction_id} | {date} | {amount:.2f} | "
+                f"{category} | {description} | true | | |\n"
             )
+            tbl_end = re.search(
+                r'(\| (?:TXN|INV)-.*?\|.*?\n)(\n|## )', content, re.DOTALL
+            )
+            if tbl_end:
+                pos = tbl_end.end(1)
+                content = content[:pos] + new_row + content[pos:]
+            else:
+                content += "\n" + new_row
 
-        # Update YTD totals
-        frontmatter, transactions = parse_bank_transactions(vault_path)
+            # Update transaction_count
+            cm = re.search(r'transaction_count:\s*(\d+)', content)
+            if cm:
+                content = re.sub(
+                    r'transaction_count:\s*\d+',
+                    f'transaction_count: {int(cm.group(1)) + 1}',
+                    content,
+                )
 
-        # Recalculate totals including new transaction
-        total_revenue = sum(txn['amount'] for txn in transactions if txn['category'] == 'revenue' and txn['amount'] > 0)
-        total_expenses = abs(sum(txn['amount'] for txn in transactions if txn['category'] == 'expense' and txn['amount'] < 0))
+            f.seek(0)
+            f.write(content)
+            f.truncate()
+        finally:
+            fcntl.flock(f, fcntl.LOCK_UN)
 
-        # Add new transaction to totals
-        if category == 'revenue' and amount > 0:
-            total_revenue += amount
-        elif category == 'expense' and amount < 0:
-            total_expenses += abs(amount)
-
-        new_content = re.sub(
-            r'total_revenue_ytd:\s*[\d.]+',
-            f'total_revenue_ytd: {total_revenue:.2f}',
-            new_content
-        )
-        new_content = re.sub(
-            r'total_expenses_ytd:\s*[\d.]+',
-            f'total_expenses_ytd: {total_expenses:.2f}',
-            new_content
-        )
-
-        # Write updated content
-        with open(bank_file, 'w', encoding='utf-8') as f:
-            f.write(new_content)
-
-        logger.info(f"Added transaction {transaction_id} to Bank_Transactions.md")
-
-    except Exception as e:
-        logger.error(f"Failed to add transaction row: {e}", exc_info=True)
-        raise
+    logger.info(f"Added transaction {transaction_id} to Bank_Transactions.md")

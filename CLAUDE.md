@@ -214,6 +214,11 @@ See `.specify/memory/constitution.md` for code quality, testing, performance, se
 - Markdown files in Obsidian vault (local filesystem only) (001-phase-1-bronze)
 - Local Obsidian vault (`/AI_Employee_Vault/`) — all state in Markdown files. (002-phase-2-silver)
 - Local Obsidian vault (`/AI_Employee_Vault`) — Markdown files with YAML front-matter (003-phase-3-gold)
+- Python 3.12 (pinned via `uv python pin 3.12`) + `watchdog` (file monitoring), `python-dateutil` (date parsing), `python-dotenv` (env loading), `fcntl` (stdlib, Linux file locking) (005-phase3-gold-completion)
+- Local Obsidian Vault (`/AI_Employee_Vault/`) — Markdown + YAML front-matter; Odoo via XML-RPC (005-phase3-gold-completion)
+- Python 3.12 (pinned via `uv python pin 3.12`) + `anthropic>=0.83.0`, `groq>=0.9.0`, `openai>=1.30.0` (OpenRouter adapter), `watchdog>=6.0.0`, `python-dotenv>=1.2.1`, `python-frontmatter>=1.0.0`, `psutil>=5.9.0` (006-platinum-multi-model)
+- Local Obsidian vault (`AI_Employee_Vault/`) — Markdown + YAML front-matter; Git remote for sync (006-platinum-multi-model)
+- Python 3.12 + `groq>=0.9.0`, `openai>=1.30.0` (OpenRouter adapter), PM2 (process management), Git vault sync (006-platinum-multi-model)
 
 ## Recent Changes
 - 001-phase-1-bronze: Added Python 3.12 (pinned via `uv python pin 3.12`) + `anthropic` (Claude SDK), `watchdog` (file monitoring),

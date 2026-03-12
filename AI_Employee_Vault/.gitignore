@@ -1,0 +1,28 @@
+.env
+*.env.*
+sessions/
+cookies/
+*.secret
+*.pem
+*.key
+
+# Runtime processing directories (contain live personal email/task data)
+In_Progress/
+Needs_Action/
+Pending_Approval/
+
+# Runtime log files with personal data
+Logs/email-*
+Logs/SESSION_EXPIRED_*
+Logs/e2e_test_*
+Logs/*.jsonl
+Logs/*.json
+Logs/approval-signals.log
+
+# Python artifacts
+__pycache__/
+.venv/
+*.pyc
+*.log
+.DS_Store
+Thumbs.db

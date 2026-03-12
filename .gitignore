@@ -1,12 +1,24 @@
 # OAuth and API tokens
 gcp-oauth.keys.json
 gmail-token.json
+credentials.json
 
 # Environment variables and secrets
 .env
 *.env
 .env.*
 !.env.example
+!**/.env.example
+
+# Browser session directories (Playwright cookies/auth)
+**/linkedin-session/
+**/twitter-session/
+**/x-session/
+**/facebook-session/
+**/instagram-session/
+**/whatsapp-session/
+**/sessions/
+**/cookies/
 
 # Python
 __pycache__/
@@ -51,3 +63,18 @@ tools/claude-post/
 tools/inbox-zero/
 tools/servers-archived/
 tools/servers/
+
+# Runtime credential and token files
+gmail-token.json
+gcp-oauth.keys.json
+credentials.json
+*-token.json
+*-credentials.json
+
+# Phase-level virtual environments
+phase-*/**.venv/
+phase-*/.venv/
+
+# Playwright/browser session data
+**/*-session/
+**/playwright-state/

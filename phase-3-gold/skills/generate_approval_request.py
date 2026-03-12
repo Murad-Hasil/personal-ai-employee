@@ -1,19 +1,17 @@
 """
 Generate Approval Request Skill
 
-Creates FINANCIAL_APPROVAL markdown files in /Pending_Approval
-for Human-in-the-Loop review before posting invoices to Odoo.
+Creates HITL approval files in /Pending_Approval with full FR-007 YAML front-matter.
 
 Author: AI Employee (Phase 3 Gold)
-Created: 2026-02-22
 """
 
-import logging
-import os
-from datetime import datetime
-from typing import Dict, Any, Optional
-from pathlib import Path
 import re
+import os
+import logging
+from datetime import datetime
+from typing import Dict, Any, List, Optional
+from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
@@ -22,140 +20,102 @@ def generate_approval_request(
     invoice_result: Dict[str, Any],
     original_message: str,
     sender_info: Optional[Dict[str, str]] = None,
-    vault_path: Optional[str] = None
+    vault_path: Optional[str] = None,
 ) -> str:
     """
-    Generate approval request file in /Pending_Approval.
+    Write an INVOICE_REQUEST_*.md file to /Pending_Approval/.
 
-    Args:
-        invoice_result: Result dict from create_draft_invoice()
-            {odoo_invoice_id, odoo_invoice_url, invoice_number, amount_total,
-             state, partner_id, partner_name, success, error_message}
-        original_message: Original request message text
-        sender_info: Optional dict with email/phone/name
-        vault_path: Path to AI_Employee_Vault (default: from env VAULT_PATH)
+    invoice_result must include all FR-007 fields (merged by InvoiceRequestHandler):
+        odoo_invoice_id, odoo_invoice_url, client_name, amount, currency,
+        description, due_date, source_channel, request_date, needs_review.
 
     Returns:
-        str: Absolute path to created approval file
+        Absolute path to created file.
 
     Raises:
-        IOError: If file creation fails
+        IOError: If file write fails.
     """
     if vault_path is None:
-        vault_path = os.getenv("VAULT_PATH", "/home/brownie/projects/personal-ai-employee/AI_Employee_Vault")
+        vault_path = os.getenv(
+            "VAULT_PATH",
+            "/home/brownie/projects/personal-ai-employee/AI_Employee_Vault",
+        )
 
     pending_dir = Path(vault_path) / "Pending_Approval"
     pending_dir.mkdir(parents=True, exist_ok=True)
 
-    # Generate unique filename
-    timestamp = datetime.utcnow().strftime("%Y%m%d_%H%M%S")
-    client_slug = slugify(invoice_result.get('partner_name', 'Unknown'))
-    filename = f"INVOICE_REQUEST_{timestamp}_{client_slug}.md"
-    filepath = pending_dir / filename
+    ts = datetime.utcnow().strftime("%Y%m%d_%H%M%S")
+    client_slug = slugify(invoice_result.get('client_name') or invoice_result.get('partner_name') or 'Unknown')
+    filepath = pending_dir / f"INVOICE_REQUEST_{ts}_{client_slug}.md"
 
-    # Prepare YAML front-matter
-    yaml_frontmatter = f"""---
-type: financial_approval
-approval_type: draft_invoice
-status: pending_review
-created: {datetime.utcnow().isoformat()}Z
+    needs_review: List[str] = invoice_result.get('needs_review', [])
+    needs_review_yaml = "\n".join(f"  - \"{r}\"" for r in needs_review) if needs_review else "  []"
+
+    yaml_fm = f"""---
+type: invoice_approval
 odoo_invoice_id: {invoice_result.get('odoo_invoice_id')}
 odoo_invoice_url: {invoice_result.get('odoo_invoice_url')}
-invoice_number: {invoice_result.get('invoice_number')}
-partner_id: {invoice_result.get('partner_id')}
-partner_name: {invoice_result.get('partner_name')}
-amount_total: {invoice_result.get('amount_total')}
-state: {invoice_result.get('state', 'draft')}
-sender_email: {sender_info.get('email') if sender_info else 'null'}
-sender_phone: {sender_info.get('phone') if sender_info else 'null'}
-sender_name: {sender_info.get('name') if sender_info else 'null'}
+client_name: {invoice_result.get('client_name') or invoice_result.get('partner_name', 'Unknown')}
+amount: {invoice_result.get('amount') or invoice_result.get('amount_total', 0)}
+currency: {invoice_result.get('currency', 'USD')}
+description: {invoice_result.get('description', '')}
+due_date: {invoice_result.get('due_date', '')}
+source_channel: {invoice_result.get('source_channel', 'needs_action_file')}
+request_date: {invoice_result.get('request_date', datetime.utcnow().isoformat() + 'Z')}
+approval_status: pending
+needs_review:
+{needs_review_yaml}
+invoice_number: {invoice_result.get('invoice_number', '')}
+partner_id: {invoice_result.get('partner_id', '')}
+partner_name: {invoice_result.get('partner_name', '')}
 ---"""
 
-    # Prepare markdown body
-    markdown_body = f"""
-# 📋 Invoice Approval Request
+    body = f"""
+# Invoice Approval Request
 
 ## Invoice Details
 
-**Invoice Number**: {invoice_result.get('invoice_number', 'N/A')}
-**Customer**: {invoice_result.get('partner_name', 'Unknown')}
-**Amount**: ${invoice_result.get('amount_total', 0.00):.2f} USD
-**Status**: {invoice_result.get('state', 'draft').upper()}
-
+**Client**: {invoice_result.get('client_name') or invoice_result.get('partner_name', 'Unknown')}
+**Amount**: ${invoice_result.get('amount') or invoice_result.get('amount_total', 0):.2f} {invoice_result.get('currency', 'USD')}
+**Description**: {invoice_result.get('description', 'N/A')}
+**Due Date**: {invoice_result.get('due_date', 'N/A')}
 **Odoo Link**: {invoice_result.get('odoo_invoice_url', 'N/A')}
+
+{_format_review_flags(needs_review)}
 
 ## Original Request
 
-**From**: {sender_info.get('name', 'Unknown')} ({sender_info.get('email', 'N/A')})
-**Message**:
-
 ```
-{original_message}
+{original_message[:500]}
 ```
-
-## Review Instructions
-
-This is a **DRAFT** invoice created automatically. Please review:
-
-1. ✅ Verify customer name and contact information
-2. ✅ Confirm invoice amount and description
-3. ✅ Check that line items are accurate
-4. ✅ Ensure payment terms and due date are correct
 
 ## Actions
 
-### To APPROVE and Post Invoice:
-1. Review the invoice in Odoo: {invoice_result.get('odoo_invoice_url', 'N/A')}
-2. Make any necessary edits in Odoo
-3. Move this file to `/Approved/` folder
-
-### To REJECT:
-1. Move this file to `/Needs_Action/` folder with `REJECT_` prefix
-2. Add a comment explaining the reason
-
-### To DEFER:
-1. Leave this file in `/Pending_Approval/` folder
-2. The draft invoice will remain in Odoo for later review
+**To APPROVE**: Move this file to `/Approved/`
+**To REJECT**: Rename with `REJECT_` prefix and move to `/Needs_Action/`
 
 ---
-
-**Auto-generated by AI Employee (Phase 3 Gold)**
-**Timestamp**: {datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S UTC")}
+*Auto-generated by AI Employee — {datetime.utcnow().strftime("%Y-%m-%d %H:%M UTC")}*
 """
 
-    # Combine frontmatter and body
-    content = yaml_frontmatter + "\n" + markdown_body
-
-    # Write file
     try:
-        with open(filepath, 'w', encoding='utf-8') as f:
-            f.write(content)
-        logger.info(f"Created approval request: {filepath}")
+        filepath.write_text(yaml_fm + "\n" + body, encoding='utf-8')
+        logger.info(f"Approval request created: {filepath.name}")
         return str(filepath)
     except Exception as e:
-        logger.error(f"Failed to create approval request: {e}", exc_info=True)
-        raise IOError(f"Failed to create approval request: {e}")
+        raise IOError(f"Failed to write approval request: {e}") from e
+
+
+def _format_review_flags(flags: List[str]) -> str:
+    if not flags:
+        return ""
+    items = "\n".join(f"- ⚠️ {f}" for f in flags)
+    return f"\n**Review Required**:\n{items}\n"
 
 
 def slugify(text: str) -> str:
-    """
-    Convert text to URL-safe slug.
-
-    Args:
-        text: Input text
-
-    Returns:
-        str: Slugified text (lowercase, alphanumeric + hyphens)
-    """
-    # Convert to lowercase
     text = text.lower()
-    # Replace spaces with hyphens
     text = re.sub(r'\s+', '-', text)
-    # Remove non-alphanumeric characters (keep hyphens)
     text = re.sub(r'[^a-z0-9-]', '', text)
-    # Remove multiple consecutive hyphens
     text = re.sub(r'-+', '-', text)
-    # Remove leading/trailing hyphens
-    text = text.strip('-')
-    # Limit length
-    return text[:50]
+    return text.strip('-')[:50]
