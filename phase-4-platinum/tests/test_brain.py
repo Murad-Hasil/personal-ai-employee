@@ -47,12 +47,13 @@ def test_invalid_provider_raises_configuration_error(monkeypatch):
 
 def test_missing_provider_defaults_to_anthropic_with_warning(monkeypatch):
     """Missing LLM_PROVIDER → defaults to anthropic, emits warning."""
-    monkeypatch.delenv("LLM_PROVIDER", raising=False)
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
     with patch("orchestrator.providers.anthropic_provider.anthropic.Anthropic"):
         from importlib import reload
         import orchestrator.brain as brain_mod
         reload(brain_mod)
+        # Delete AFTER reload so load_dotenv() re-read is undone
+        monkeypatch.delenv("LLM_PROVIDER", raising=False)
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter("always")
             brain = brain_mod.Brain()

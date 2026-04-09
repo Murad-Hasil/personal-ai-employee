@@ -126,6 +126,7 @@ personal-ai-employee/
 - Browser session directories — gitignored
 - Cloud agent has ONLY Groq credentials (zero access to Odoo/WhatsApp)
 - Human approval required before any side-effect
+- **Log Retention**: System logs in `AI_Employee_Vault/Logs/` must be retained for a minimum of **90 days** for auditing purposes. Do not delete log files within this window.
 
 ---
 

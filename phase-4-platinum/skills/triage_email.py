@@ -47,6 +47,7 @@ def triage_email(action_file: Path, brain: Brain, vault_path: Path) -> None:
         f"status: awaiting_approval\nsource: {source}\n"
         f"created_at: {datetime.now(timezone.utc).isoformat()}\n---\n\n"
         f"# Email Triage Result\n\n**Source**: {source}\n\n"
-        f"## Brain Response\n\n{response}\n"
+        f"## Brain Response\n\n{response}\n\n"
+        f"---\n*Processed by AI Employee (v0.1) - Verified by Human*\n"
     )
     logger.info("Draft reply written to Pending_Approval/%s", action_file.name)

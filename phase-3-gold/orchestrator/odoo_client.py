@@ -9,10 +9,12 @@ Created: 2026-02-22
 """
 
 import os
+import socket
 import xmlrpc.client
 import logging
 from typing import Optional, Dict, Any, List
-from datetime import date
+from datetime import date, datetime
+from pathlib import Path
 from dotenv import load_dotenv
 
 # Load environment variables
@@ -49,6 +51,13 @@ class InvalidStateError(OdooAPIError):
 
 class ValidationError(OdooAPIError):
     """Raised when input validation fails."""
+    pass
+
+
+class BankingTimeoutError(OdooAPIError):
+    """Raised when a banking operation (post_invoice/register_payment) times out.
+    NEVER retry — create a Needs_Action notification for manual intervention.
+    """
     pass
 
 
@@ -399,7 +408,19 @@ class OdooClient:
 
         except (NotFoundError, InvalidStateError):
             raise
+        except (socket.timeout, TimeoutError) as e:
+            self._create_banking_timeout_notification("post_invoice", invoice_id)
+            raise BankingTimeoutError(
+                f"post_invoice timed out for invoice {invoice_id}. "
+                "Manual verification required — see Needs_Action."
+            ) from e
         except Exception as e:
+            if "timed out" in str(e).lower() or "timeout" in str(e).lower():
+                self._create_banking_timeout_notification("post_invoice", invoice_id)
+                raise BankingTimeoutError(
+                    f"post_invoice timed out for invoice {invoice_id}. "
+                    "Manual verification required — see Needs_Action."
+                ) from e
             logger.error(f"Failed to post invoice {invoice_id}: {e}")
             raise
 
@@ -532,9 +553,64 @@ class OdooClient:
 
         except (NotFoundError, InvalidStateError, ValidationError):
             raise
+        except (socket.timeout, TimeoutError) as e:
+            self._create_banking_timeout_notification("register_payment", invoice_id)
+            raise BankingTimeoutError(
+                f"register_payment timed out for invoice {invoice_id}. "
+                "Manual verification required — see Needs_Action."
+            ) from e
         except Exception as e:
+            if "timed out" in str(e).lower() or "timeout" in str(e).lower():
+                self._create_banking_timeout_notification("register_payment", invoice_id)
+                raise BankingTimeoutError(
+                    f"register_payment timed out for invoice {invoice_id}. "
+                    "Manual verification required — see Needs_Action."
+                ) from e
             logger.error(f"Failed to register payment for invoice {invoice_id}: {e}")
             raise
+
+    def _create_banking_timeout_notification(
+        self,
+        operation: str,
+        invoice_id: Optional[int] = None
+    ) -> None:
+        """Create a Needs_Action file for manual human intervention on banking timeout.
+
+        Banking operations (post_invoice, register_payment) must NEVER be retried
+        automatically — duplicate payments or double-posting are unrecoverable.
+        """
+        vault_path = Path(os.getenv("VAULT_PATH", "AI_Employee_Vault"))
+        needs_action_dir = vault_path / "Needs_Action"
+        needs_action_dir.mkdir(parents=True, exist_ok=True)
+
+        ts = datetime.utcnow().strftime("%Y%m%dT%H%M%SZ")
+        filename = f"BANKING_TIMEOUT_{operation}_{ts}.md"
+        filepath = needs_action_dir / filename
+
+        content = (
+            f"---\ntask_type: banking_timeout_intervention\ndomain: local\n"
+            f"status: pending\noperation: {operation}\ninvoice_id: {invoice_id}\n"
+            f"created_at: {datetime.utcnow().isoformat()}Z\npriority: HIGH\n---\n\n"
+            f"# BANKING TIMEOUT — Manual Intervention Required\n\n"
+            f"**Operation**: `{operation}`\n"
+            f"**Invoice ID**: {invoice_id}\n"
+            f"**Time**: {datetime.utcnow().strftime('%Y-%m-%d %H:%M UTC')}\n\n"
+            f"The `{operation}` call timed out. The transaction state in Odoo is **unknown**.\n"
+            f"**DO NOT retry automatically** — check Odoo directly to confirm whether the\n"
+            f"operation completed before taking any action.\n\n"
+            f"*Processed by AI Employee (v0.1) - Verified by Human*\n"
+        )
+        try:
+            filepath.write_text(content, encoding="utf-8")
+            logger.critical(
+                "BANKING TIMEOUT: %s for invoice %s — manual intervention required. "
+                "Notification: %s", operation, invoice_id, filepath
+            )
+        except Exception as write_err:
+            logger.critical(
+                "BANKING TIMEOUT: %s for invoice %s — AND failed to write notification: %s",
+                operation, invoice_id, write_err
+            )
 
     def get_invoice_status(self, invoice_id: int) -> Dict[str, Any]:
         """
