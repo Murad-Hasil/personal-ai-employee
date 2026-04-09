@@ -1,3 +1,12 @@
+# Personal private guide (local only)
+personal-guide.md
+
+# Screenshots (local proof only, not for repo)
+*.png
+*.jpg
+*.jpeg
+AI_Employee_Vault/Logs/Screenshots/
+
 # OAuth and API tokens
 gcp-oauth.keys.json
 gmail-token.json
