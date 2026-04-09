@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "Dashboard.md",
+                "file": "Done/e2e_platinum_test_1775698880.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "Dashboard"
+              "title": "e2e_platinum_test_1775698880"
             }
           }
         ]
@@ -193,8 +193,14 @@
       "bases:Create new base": false
     }
   },
-  "active": "3ff620966a9d278e",
+  "active": "5e617040e0c99f53",
   "lastOpenFiles": [
+    "Logs/Screenshots/portfolio-proof/obsidian-done-folder.png",
+    "Pending_Approval/e2e_platinum_test_1775698880.md",
+    "Logs/Screenshots/portfolio-proof/obsidian-email-triage-live.png",
+    "Dashboard.md",
+    "Logs/Screenshots/portfolio-proof/obsidian-pending-approval.png",
+    "Logs/Screenshots/portfolio-proof/obsidian-real-screen.png",
     "Done/SOCIAL_linkedin_final_test_1772163115.md",
     "Logs/Screenshots/linkedin_20260227T083257.png",
     "Approved/SOCIAL_linkedin_final_test_1772163115.md",
@@ -224,15 +230,9 @@
     "Approved/SOCIAL_final_test_1772155148.md",
     "Approved/SOCIAL_testing_fixed.md",
     "Approved/SOCIAL_testing_fixed.md.tmp.2843.1772155098690",
-    "Done/SOCIAL_test_1772154962.md",
     "Logs/Screenshots/linkedin_20260227T061657.png",
-    "Approved/SOCIAL_test_1772154962.md",
-    "Approved/SOCIAL_testing.md",
     "Logs/Screenshots/linkedin_20260227T060115.png",
-    "Logs/Screenshots/debug_start_post_1772153948.png",
-    "Logs/Screenshots/debug_start_post_1772153767.png",
     "Logs/executor-live.log",
-    "Logs/linkedin-post-linkedin-post-gold-tier-launch-screenshot.png",
     "Logs/approval-signals.log",
     "Logs/Validation_Report_FINAL.md.tmp.2294.1772072672268",
     "Dashboard.md.tmp.2294.1772072577275",
