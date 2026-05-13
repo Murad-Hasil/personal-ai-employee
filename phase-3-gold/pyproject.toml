@@ -12,3 +12,8 @@ dependencies = [
     "python-frontmatter>=1.0.0",
     "watchdog>=6.0.0",
 ]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.0.3",
+]

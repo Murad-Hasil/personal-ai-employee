@@ -2,7 +2,7 @@ module.exports = {
   apps: [
     {
       name: "watchdog-local",
-      script: "python",
+      script: ".venv/bin/python",
       args: "-m orchestrator.watchdog_loop",
       interpreter: "none",
       cwd: __dirname,
