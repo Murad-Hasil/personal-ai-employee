@@ -16,12 +16,14 @@ try:
     from ..skills.draft_social_post import draft_social_post
     from ..skills.finalize_invoice import finalize_invoice
     from ..skills.execute_social_post import execute_social_post
+    from ..skills.execute_email_reply import execute_email_reply
 except ImportError:
     from utils.log_sanitizer import get_sanitizing_filter  # type: ignore[no-redef]
     from skills.triage_email import triage_email  # type: ignore[no-redef]
     from skills.draft_social_post import draft_social_post  # type: ignore[no-redef]
     from skills.finalize_invoice import finalize_invoice  # type: ignore[no-redef]
     from skills.execute_social_post import execute_social_post  # type: ignore[no-redef]
+    from skills.execute_email_reply import execute_email_reply  # type: ignore[no-redef]
 
 load_dotenv()
 logger = logging.getLogger(__name__)
@@ -33,6 +35,7 @@ def _register_skills(dm: DomainManager, brain: Brain, vault_path: Path) -> None:
     dm.register("social_draft", lambda f: draft_social_post(f, brain, vault_path))
     dm.register("financial_finalization", lambda f: finalize_invoice(f, vault_path))
     dm.register("social_post_execute", lambda f: execute_social_post(f, vault_path))
+    dm.register("email_reply_execute", lambda f: execute_email_reply(f, vault_path))
 
 
 def run_watchdog_loop(vault_path: Path) -> None:
